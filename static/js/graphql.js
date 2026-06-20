@@ -55,65 +55,78 @@ async function loadXP() {
     return sum + tx.amount;
   }, 0);
 
-  document.getElementById("totalXp").textContent = totalXP;
+  document.getElementById("totalXp").textContent = formatXP(totalXP);
   drawXPGraph(transactions);
   drawXPByProjectGraph(transactions);
 }
+function formatXP(xp) {
+  if (xp >= 1000000) {
+    return (xp / 1000000).toFixed(2) + " MB";
+  }
 
+  if (xp >= 1000) {
+    return (xp / 1000).toFixed(2) + " kB";
+  }
+
+  return xp + " B";
+}
 async function loadPassFail() {
   const query = `
     {
-      result {
-        id
-        grade
-        path
-        createdAt
-        updatedAt
-        object {
-          id
-          name
-          type
+      total_projects: result_aggregate(
+        where: {
+          object: { type: { _eq: "project" } }
+        }
+      ) {
+        aggregate {
+          count(distinct: true, columns: objectId)
+        }
+      }
+
+      passed_projects: result_aggregate(
+        where: {
+          grade: { _gte: 1 }
+          object: { type: { _eq: "project" } }
+        }
+      ) {
+        aggregate {
+          count(distinct: true, columns: objectId)
+        }
+      }
+
+      failed_projects: result_aggregate(
+        where: {
+          grade: { _gte: 0, _lt: 1 }
+          object: { type: { _eq: "project" } }
+        }
+      ) {
+        aggregate {
+          count(distinct: true, columns: objectId)
         }
       }
     }
   `;
 
-  const data = await graphqlQuery(query);
-  const results = data.result;
+  try {
+    const data = await graphqlQuery(query);
 
-  const projectResults = results.filter((item) => {
-    return item.object && item.object.type === "project";
-  });
+    const total = data.total_projects.aggregate.count;
+    const passed = data.passed_projects.aggregate.count;
+    const failed = data.failed_projects.aggregate.count;
 
-  const latestByPath = {};
+    const passRate = total === 0 ? 0 : Math.round((passed / total) * 100);
 
-  projectResults.forEach((item) => {
-    const key = item.path;
+    document.getElementById("passRate").textContent = passRate;
 
-    if (!latestByPath[key]) {
-      latestByPath[key] = item;
-      return;
-    }
+    drawPassFailGraph(passed, failed);
 
-    const currentDate = new Date(item.updatedAt || item.createdAt);
-    const savedDate = new Date(latestByPath[key].updatedAt || latestByPath[key].createdAt);
-
-    if (currentDate > savedDate) {
-      latestByPath[key] = item;
-    }
-  });
-
-  const finalProjects = Object.values(latestByPath);
-
- const passed = finalProjects.filter((item) => item.grade >= 1).length;
-const failed = finalProjects.filter((item) => item.grade === 0).length;
-
-const total = passed + failed;
-const passRate = total === 0 ? 0 : Math.round((passed / total) * 100);
-
-document.getElementById("passRate").textContent = passRate;
-
-drawPassFailGraph(passed, failed);
+    console.log("total:", total);
+    console.log("passed:", passed);
+    console.log("failed:", failed);
+    console.log("passRate:", passRate);
+  } catch (error) {
+    console.error("loadPassFail error:", error);
+  }
 }
 
 async function loadSkills() {
@@ -155,3 +168,4 @@ async function loadSkills() {
 
   drawSkillsRadar(skillData);
 }
+

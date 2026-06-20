@@ -171,14 +171,21 @@ function drawXPByProjectGraph(transactions) {
       const barWidth = (xp / maxXP) * 380;
       const rowFill = index % 2 === 0 ? "var(--ink-800)" : "transparent";
 
-      return `
-        <rect x="0" y="${y - 6}" width="${width}" height="${barHeight + gap}" fill="${rowFill}" opacity="0.5" />
-        <text x="16" y="${y + 19}" font-size="12" fill="var(--text-muted)" font-family="var(--font-mono)">${name}</text>
-        <rect x="${paddingLeft}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4" fill="url(#xpProjectGrad)">
-          <title>${name}: ${xp} xp</title>
-        </rect>
-        <text x="${paddingLeft + barWidth + 10}" y="${y + 19}" font-size="12" fill="var(--amber)" font-family="var(--font-mono)" font-weight="600">${xp}</text>
-      `;
+     return `
+  <rect x="0" y="${y - 6}" width="${width}" height="${barHeight + gap}" fill="${rowFill}" opacity="0.5" />
+
+  <text x="16" y="${y + 19}" font-size="12" fill="var(--text-muted)" font-family="var(--font-mono)">
+    ${name}
+  </text>
+
+  <rect x="${paddingLeft}" y="${y}" width="${barWidth}" height="${barHeight}" rx="4" fill="url(#xpProjectGrad)">
+    <title>${name}: ${formatXP(xp)}</title>
+  </rect>
+
+  <text x="${paddingLeft + barWidth + 10}" y="${y + 19}" font-size="12" fill="var(--amber)" font-family="var(--font-mono)" font-weight="600">
+    ${formatXP(xp)}
+  </text>
+`;
     })
     .join("");
 
@@ -193,6 +200,17 @@ function drawXPByProjectGraph(transactions) {
       ${bars}
     </svg>
   `;
+}
+function formatXP(xp) {
+  if (xp >= 1000000) {
+    return (xp / 1000000).toFixed(2) + " MB";
+  }
+
+  if (xp >= 1000) {
+    return (xp / 1000).toFixed(2) + " kB";
+  }
+
+  return xp + " B";
 }
 
 function drawSkillsRadar(skills) {
