@@ -40,10 +40,23 @@ async function loadUser() {
 async function loadXP() {
   const query = `
     {
-      transaction(where: { type: { _eq: "xp" } }) {
+      transaction(
+        where: {
+          type: { _eq: "xp" }
+          _or: [
+            { object: { type: { _eq: "project" } } }
+            { path: { _eq: "/bahrain/bh-module/piscine-js" } }
+          ]
+        }
+        order_by: { createdAt: asc }
+      ) {
         amount
         path
         createdAt
+        object {
+          name
+          type
+        }
       }
     }
   `;
@@ -56,9 +69,14 @@ async function loadXP() {
   }, 0);
 
   document.getElementById("totalXp").textContent = formatXP(totalXP);
+
   drawXPGraph(transactions);
   drawXPByProjectGraph(transactions);
+
+  console.log("Total XP transactions:", transactions);
+  console.log("Total XP:", totalXP, formatXP(totalXP));
 }
+
 function formatXP(xp) {
   if (xp >= 1000000) {
     return (xp / 1000000).toFixed(2) + " MB";
@@ -110,11 +128,12 @@ async function loadPassFail() {
   try {
     const data = await graphqlQuery(query);
 
-    const total = data.total_projects.aggregate.count;
+  
     const passed = data.passed_projects.aggregate.count;
     const failed = data.failed_projects.aggregate.count;
+    const total=passed + failed;
 
-    const passRate = total === 0 ? 0 : Math.round((passed / total) * 100);
+  const passRate = total === 0 ? 0 : ((passed / total) * 100).toFixed(2);
 
     document.getElementById("passRate").textContent = passRate;
 
